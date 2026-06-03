@@ -68,11 +68,16 @@ def transform_hadith_logic(text):
     else:
         full_html = f'<span class="isnad">{text}</span>'
 
-    # 3. Narrative Link Highlighting
-    for link in narrative_links:
-        diacritics = r'[\u064B-\u0652]*'
-        pattern = diacritics.join(list(link)) + diacritics
-        full_html = re.sub(f'({pattern})(?![آ-ي]|[^<]*>)', r'<span class="narrative-link" data-link-id="link">\1</span>', full_html)
+    # 3. Narrative Link Highlighting (only within context sections)
+    def highlight_narrative_links(text):
+        for link in narrative_links:
+            diacritics = r'[\u064B-\u0652]*'
+            pattern = diacritics.join(list(link)) + diacritics
+            text = re.sub(f'({pattern})(?![آ-ي]|[^<]*>)', r'<span class="narrative-link" data-link-id="link">\1</span>', text)
+        return text
+    
+    # Apply highlighting only within context spans
+    full_html = re.sub(r'<span class="context">(.*?)</span>', lambda m: f'<span class="context">{highlight_narrative_links(m.group(1))}</span>', full_html, flags=re.DOTALL)
 
     # 4. Final Cleanse (Remove remaining /26, /20, /94, etc.)
     full_html = clean_only_text_digits(full_html)
@@ -109,5 +114,5 @@ for i in range(len(hadith_indices)):
     df.at[idx, 'hadith_html_unified'] = unified
 
 # Save to Excel
-df.to_excel('hadiths_unified_v2.xlsx', index=False)
-print("Complete. Saved to hadiths_unified_v2.xlsx")
+df.to_excel('hadiths_unified_v2_2.xlsx', index=False)
+print("Complete. Saved to hadiths_unified_v2_2.xlsx")
